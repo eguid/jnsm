@@ -624,6 +624,15 @@ public class NSSMServiceManager extends JFrame {
 
         executeCommand(command, "安装服务");
 
+        String logPath=nssmPath.substring(0,nssmPath.length()-9);
+        //nssm set YourServiceName AppStdout "C:\logs\your-service.log"
+        String command2 = String.format("\"%s\" set \"%s\" AppStdout \"%s\\info.log\"",
+                nssmPath, serviceName, logPath);
+        executeCommand(command2, "配置服务日志输出路径");
+        //nssm set YourServiceName AppStderr "C:\logs\your-service-error.log"
+        String command3 = String.format("\"%s\" set \"%s\" AppStderr \"%s\\error.log\"",
+                nssmPath, serviceName, logPath);
+        executeCommand(command3, "配置服务错误日志输出路径");
         // 安装后立即检查服务状态
         diagnoseServiceError(serviceName);
     }
