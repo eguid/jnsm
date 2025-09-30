@@ -39,6 +39,10 @@ public class NSSMServiceManager extends JFrame {
     private JButton installBtn, startBtn, stopBtn, uninstallBtn, saveConfigBtn;
     private JButton extractNssmBtn, autoDetectJavaBtn, checkServiceBtn, refreshServiceBtn;
 
+    //日志控件
+    private JCheckBox enableLoggingCheckbox;
+    private JTextField customLogPathField;
+
 
     // 线程池用于延迟检查
     private ScheduledExecutorService scheduler;
@@ -53,6 +57,7 @@ public class NSSMServiceManager extends JFrame {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(800, 600);
         setLocationRelativeTo(null);
+        setWindowIcon();
     }
 
     @Override
@@ -61,6 +66,52 @@ public class NSSMServiceManager extends JFrame {
             scheduler.shutdown();
         }
         super.dispose();
+    }
+
+    // 替换原来的setWindowIcon方法
+    private void setWindowIcon() {
+        try {
+            // 优先尝试从资源加载
+            java.net.URL iconUrl = getClass().getResource("resource/1.png");
+            if (iconUrl != null) {
+                loadIconFromResource(iconUrl);
+                return;
+            }
+
+            // 尝试从外部文件加载
+            if (loadIconFromFile("1.png") || loadIconFromFile("resource/1.png") || loadIconFromFile("/resource/1.png")) {
+                return;
+            }
+
+        } catch (Exception e) {
+            System.err.println("设置图标失败: " + e.getMessage());
+        }
+    }
+
+    // 从资源文件加载图标
+    private void loadIconFromResource(java.net.URL iconUrl) {
+        try {
+            ImageIcon icon = new ImageIcon(iconUrl);
+            // 设置单图标（兼容旧版本）
+            setIconImage(icon.getImage());
+        } catch (Exception e) {
+            throw new RuntimeException("从资源加载图标失败", e);
+        }
+    }
+
+    // 从文件系统加载图标
+    private boolean loadIconFromFile(String filePath) {
+        try {
+            File iconFile = new File(filePath);
+            if (iconFile.exists()) {
+                ImageIcon icon = new ImageIcon(filePath);
+                setIconImage(icon.getImage());
+                return true;
+            }
+        } catch (Exception e) {
+            System.err.println("加载图标文件失败: " + filePath + " - " + e.getMessage());
+        }
+        return false;
     }
 
     private void initComponents() {
@@ -168,7 +219,39 @@ public class NSSMServiceManager extends JFrame {
         panel.add(jvmArgsField);
         panel.add(new JLabel());
 
+
+        JPanel logButtonPanel = new JPanel(new FlowLayout());
+        //日志
+        logButtonPanel.add(new JLabel("是否启用日志输出:"));
+        enableLoggingCheckbox = new JCheckBox("启用", true);
+        logButtonPanel.add(enableLoggingCheckbox);
+        panel.add(logButtonPanel);
+
+        JPanel customLogButtonPanel = new JPanel(new FlowLayout());
+        //换行
+        customLogButtonPanel.add(new JLabel("自定义日志路径:"));
+
+
+        JButton browseLogPathBtn = new JButton("浏览...");
+        browseLogPathBtn.addActionListener(e -> browseLogPath());
+        customLogButtonPanel.add(browseLogPathBtn);
+        panel.add(customLogButtonPanel);
+
+        customLogPathField = new JTextField();
+        panel.add(customLogPathField);
+
         return panel;
+    }
+
+    // 添加浏览日志路径的方法
+    private void browseLogPath() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+        chooser.setDialogTitle("选择日志输出目录");
+        if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            customLogPathField.setText(chooser.getSelectedFile().getAbsolutePath());
+            saveConfig();
+        }
     }
 
     private JPanel createButtonPanel() {
@@ -412,6 +495,8 @@ public class NSSMServiceManager extends JFrame {
 
             if (nssmExtracted) {
                 logArea.append("✓ NSSM 解压完成\n");
+                String nssmPath = nssmPathField.getText();
+                customLogPathField.setText(nssmPath.substring(0, nssmPath.length() - 9));
                 saveConfig();
                 return true;
             } else {
@@ -624,15 +709,45 @@ public class NSSMServiceManager extends JFrame {
 
         executeCommand(command, "安装服务");
 
-        String logPath=nssmPath.substring(0,nssmPath.length()-9);
-        //nssm set YourServiceName AppStdout "C:\logs\your-service.log"
-        String command2 = String.format("\"%s\" set \"%s\" AppStdout \"%s\\info.log\"",
-                nssmPath, serviceName, logPath);
-        executeCommand(command2, "配置服务日志输出路径");
-        //nssm set YourServiceName AppStderr "C:\logs\your-service-error.log"
-        String command3 = String.format("\"%s\" set \"%s\" AppStderr \"%s\\error.log\"",
-                nssmPath, serviceName, logPath);
-        executeCommand(command3, "配置服务错误日志输出路径");
+        boolean enableLogging = enableLoggingCheckbox.isSelected();
+        if (enableLogging) {
+            String logPath;
+            if (customLogPathField.getText() != null && !customLogPathField.getText().trim().isEmpty()) {
+                logPath = customLogPathField.getText().trim();
+            } else {
+                logPath = nssmPath.substring(0, nssmPath.length() - 9);
+            }
+
+            // 确保日志目录存在
+            File logDir = new File(logPath);
+            if (!logDir.exists()) {
+                logDir.mkdirs();
+            }
+
+            // 配置服务标准输出日志
+            String command2 = String.format("\"%s\" set \"%s\" AppStdout \"%s\\%s-info.log\"",
+                    nssmPath, serviceName, logPath, serviceName);
+            executeCommand(command2, "配置服务日志输出路径");
+
+            // 配置服务错误输出日志
+            String command3 = String.format("\"%s\" set \"%s\" AppStderr \"%s\\%s-error.log\"",
+                    nssmPath, serviceName, logPath, serviceName);
+            executeCommand(command3, "配置服务错误日志输出路径");
+
+            // 设置日志轮转
+            String command4 = String.format("\"%s\" set \"%s\" AppRotateFiles 1",
+                    nssmPath, serviceName);
+            executeCommand(command4, "启用日志轮转");
+        } else {
+            // 禁用日志输出
+//            String command2 = String.format("\"%s\" set \"%s\" AppStdout \"\"",
+//                    nssmPath, serviceName);
+//            executeCommand(command2, "禁用服务日志输出");
+//
+//            String command3 = String.format("\"%s\" set \"%s\" AppStderr \"\"",
+//                    nssmPath, serviceName);
+//            executeCommand(command3, "禁用服务错误日志输出");
+        }
         // 安装后立即检查服务状态
         diagnoseServiceError(serviceName);
     }
@@ -720,6 +835,9 @@ public class NSSMServiceManager extends JFrame {
             props.setProperty("java.path", javaPathField.getText());
             props.setProperty("jar.path", jarPathField.getText());
             props.setProperty("jvm.args", jvmArgsField.getText());
+            //日志配置
+            props.setProperty("logging.enabled", String.valueOf(enableLoggingCheckbox.isSelected()));
+            props.setProperty("log.path", customLogPathField.getText());
 
             props.store(Files.newOutputStream(Paths.get(CONFIG_FILE)),
                     "NSSM Service Manager Configuration");
@@ -744,6 +862,9 @@ public class NSSMServiceManager extends JFrame {
                 jarPathField.setText(props.getProperty("jar.path", ""));
                 jvmArgsField.setText(props.getProperty("jvm.args", "-Xmx512m"));
 
+                //日志
+                enableLoggingCheckbox.setSelected(Boolean.parseBoolean(props.getProperty("logging.enabled", "true")));
+                customLogPathField.setText(props.getProperty("log.path", ""));
                 logArea.append("✓ 配置已从 " + CONFIG_FILE + " 加载\n");
             } catch (IOException ex) {
                 logArea.append("✗ 加载配置失败: " + ex.getMessage() + "\n");
