@@ -1,13 +1,9 @@
 package cc.eguid.tools;
 
 import javax.swing.*;
-import javax.swing.border.TitledBorder;
 import java.awt.*;
-import java.awt.event.ActionEvent;
 import java.io.*;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,6 +23,9 @@ public class NSSMServiceManager extends JFrame {
     private static final String NSSM_ZIP_RESOURCE = "/nssm.zip";
     private static final String NSSM_EXE_NAME = "nssm.exe";
     private String currentDir;
+
+    //logo配置
+    private static final String LOGO_RESOURCE = "/1.png";
 
     // UI 组件
     private JTextField nssmPathField;
@@ -53,11 +52,14 @@ public class NSSMServiceManager extends JFrame {
 
         initComponents();
         loadConfig();
-        setTitle("NSSM 服务管理工具 - 自动Java路径检测");
+        setTitle("Java服务管理工具（NSSM ）");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(800, 600);
+        setSize(800, 610);
+        setMinimumSize(new Dimension(800,600));
         setLocationRelativeTo(null);
-        setWindowIcon();
+
+        setWindowIcon();//设置图标
+
     }
 
     @Override
@@ -69,34 +71,17 @@ public class NSSMServiceManager extends JFrame {
     }
 
     // 替换原来的setWindowIcon方法
-    private void setWindowIcon() {
-        try {
-            // 优先尝试从资源加载
-            java.net.URL iconUrl = getClass().getResource("resource/1.png");
-            if (iconUrl != null) {
-                loadIconFromResource(iconUrl);
-                return;
-            }
-
-            // 尝试从外部文件加载
-            if (loadIconFromFile("1.png") || loadIconFromFile("resource/1.png") || loadIconFromFile("/resource/1.png")) {
-                return;
-            }
-
-        } catch (Exception e) {
-            System.err.println("设置图标失败: " + e.getMessage());
-        }
-    }
-
-    // 从资源文件加载图标
-    private void loadIconFromResource(java.net.URL iconUrl) {
-        try {
-            ImageIcon icon = new ImageIcon(iconUrl);
-            // 设置单图标（兼容旧版本）
+    private boolean setWindowIcon() {
+        // 优先尝试从资源加载
+        ImageIcon icon=Utils.loadIconFromResource(LOGO_RESOURCE);
+        if (icon != null) {
             setIconImage(icon.getImage());
-        } catch (Exception e) {
-            throw new RuntimeException("从资源加载图标失败", e);
+            return true;
+            // 尝试从外部文件加载
+        }else if (loadIconFromFile(LOGO_RESOURCE)) {
+            return true;
         }
+        return false;
     }
 
     // 从文件系统加载图标
@@ -129,25 +114,10 @@ public class NSSMServiceManager extends JFrame {
         SwingUtilities.invokeLater(this::initializeAutoDetection);
     }
 
-    // 添加权限检查方法
-    private boolean checkAdminPrivileges() {
-        try {
-            // 尝试在系统目录创建文件来检测管理员权限
-            File testFile = new File(System.getenv("SystemRoot"), "temp_test.file");
-            if (testFile.createNewFile()) {
-                testFile.delete();
-                logArea.append("✓ 检测到管理员权限\n");
-                return true;
-            }
-        } catch (Exception ex) {
-            logArea.append("⚠ 可能缺少管理员权限，某些操作可能失败\n");
-            logArea.append("💡 建议: 右键程序选择'以管理员身份运行'\n");
-        }
-        return false;
-    }
+
 
     private void initializeAutoDetection() {
-        checkAdminPrivileges(); // 添加权限检查
+        Utils.checkAdminPrivileges(); // 添加权限检查
 
         // 先自动部署 NSSM
         autoDeployNssm();
@@ -230,8 +200,6 @@ public class NSSMServiceManager extends JFrame {
         JPanel customLogButtonPanel = new JPanel(new FlowLayout());
         //换行
         customLogButtonPanel.add(new JLabel("自定义日志路径:"));
-
-
         JButton browseLogPathBtn = new JButton("浏览...");
         browseLogPathBtn.addActionListener(e -> browseLogPath());
         customLogButtonPanel.add(browseLogPathBtn);
@@ -328,7 +296,7 @@ public class NSSMServiceManager extends JFrame {
         // 1. 检测当前运行环境的 Java 路径（最可靠）
         String currentJavaHome = System.getProperty("java.home");
         if (currentJavaHome != null) {
-            String javaExePath = findJavaExeInHome(currentJavaHome);
+            String javaExePath = Utils.findJavaExeInHome(currentJavaHome);
             if (javaExePath != null) {
                 possibleJavaPaths.add(javaExePath);
                 logArea.append("✓ 检测到当前运行环境 Java: " + javaExePath + "\n");
@@ -338,7 +306,7 @@ public class NSSMServiceManager extends JFrame {
         // 2. 检测 JAVA_HOME 环境变量
         String javaHome = System.getenv("JAVA_HOME");
         if (javaHome != null) {
-            String javaExePath = findJavaExeInHome(javaHome);
+            String javaExePath = Utils.findJavaExeInHome(javaHome);
             if (javaExePath != null) {
                 possibleJavaPaths.add(javaExePath);
                 logArea.append("✓ 检测到 JAVA_HOME: " + javaExePath + "\n");
@@ -346,10 +314,10 @@ public class NSSMServiceManager extends JFrame {
         }
 
         // 3. 检测 PATH 环境变量中的 Java
-        possibleJavaPaths.addAll(findJavaInPath());
+        possibleJavaPaths.addAll(Utils.findJavaInPath());
 
         // 4. 搜索常见安装路径
-        possibleJavaPaths.addAll(searchCommonJavaPaths());
+        possibleJavaPaths.addAll(Utils.searchCommonJavaPaths());
 
         // 去重并选择最佳路径
         List<String> uniquePaths = possibleJavaPaths.stream().distinct().collect(Collectors.toList());
@@ -370,83 +338,6 @@ public class NSSMServiceManager extends JFrame {
         } else {
             logArea.append("✗ 未找到可用的 Java 路径，请手动选择\n");
         }
-    }
-
-    // 在 Java Home 目录中查找 java.exe
-    private String findJavaExeInHome(String javaHome) {
-        String[] possiblePaths = {
-                javaHome + "\\bin\\java.exe",
-                javaHome + "\\bin\\javaw.exe",
-                javaHome + "\\jre\\bin\\java.exe",
-                javaHome + "\\jre\\bin\\javaw.exe"
-        };
-
-        for (String path : possiblePaths) {
-            if (new File(path).exists()) {
-                return path;
-            }
-        }
-        return null;
-    }
-
-    // 在 PATH 环境变量中查找 Java
-    private List<String> findJavaInPath() {
-        List<String> javaPaths = new ArrayList<>();
-        String pathEnv = System.getenv("PATH");
-
-        if (pathEnv != null) {
-            String[] pathDirs = pathEnv.split(";");
-            for (String dir : pathDirs) {
-                if (dir.contains("Java") || dir.contains("jdk") || dir.contains("jre")) {
-                    File javaExe = new File(dir, "java.exe");
-                    File javawExe = new File(dir, "javaw.exe");
-
-                    if (javaExe.exists()) {
-                        javaPaths.add(javaExe.getAbsolutePath());
-                    } else if (javawExe.exists()) {
-                        javaPaths.add(javawExe.getAbsolutePath());
-                    }
-                }
-            }
-        }
-        return javaPaths;
-    }
-
-    // 搜索常见的 Java 安装路径
-    private List<String> searchCommonJavaPaths() {
-        List<String> javaPaths = new ArrayList<>();
-
-        // 常见安装路径
-        String[] commonBasePaths = {
-                "C:\\Program Files\\Java",
-                "C:\\Program Files (x86)\\Java",
-                "D:\\Program Files\\Java",
-                System.getenv("PROGRAMFILES") + "\\Java",
-                System.getenv("PROGRAMFILES(X86)") + "\\Java"
-        };
-
-        for (String basePath : commonBasePaths) {
-            File javaDir = new File(basePath);
-            if (javaDir.exists() && javaDir.isDirectory()) {
-                File[] subDirs = javaDir.listFiles();
-                if (subDirs != null) {
-                    for (File subDir : subDirs) {
-                        if (subDir.isDirectory() &&
-                                (subDir.getName().startsWith("jdk") ||
-                                        subDir.getName().startsWith("jre") ||
-                                        subDir.getName().matches("jdk[0-9_.]+") ||
-                                        subDir.getName().matches("jre[0-9_.]+"))) {
-
-                            String javaExePath = findJavaExeInHome(subDir.getAbsolutePath());
-                            if (javaExePath != null) {
-                                javaPaths.add(javaExePath);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        return javaPaths;
     }
 
     //解压内置的nssm
@@ -653,29 +544,13 @@ public class NSSMServiceManager extends JFrame {
         }
     }
 
-    // 检查服务是否已存在
-    private boolean checkServiceExists(String serviceName) {
-        try {
-            Process process = Runtime.getRuntime().exec("sc query \"" + serviceName + "\"");
-            BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(process.getInputStream(), "GBK"));
 
-            String line;
-            while ((line = reader.readLine()) != null) {
-                if (line.contains("STATE")) {
-                    return true;
-                }
-            }
-            process.waitFor();
-        } catch (Exception ex) {
-            // 查询失败通常表示服务不存在
-        }
-        return false;
-    }
 
     //安装服务
     private void installService() {
         if (!validateConfig()) return;
+
+        saveConfig();//安装前保存配置
 
         String nssmPath = nssmPathField.getText();
         String serviceName = serviceNameField.getText();
@@ -684,7 +559,7 @@ public class NSSMServiceManager extends JFrame {
         String jvmArgs = jvmArgsField.getText();
 
         //检查是否重复安装
-        if (checkServiceExists(serviceName)) {
+        if (Utils.checkServiceExists(serviceName)) {
             int result = JOptionPane.showConfirmDialog(this,
                     "服务 '" + serviceName + "' 已存在。是否重新安装？",
                     "服务已存在", JOptionPane.YES_NO_OPTION);
@@ -710,6 +585,8 @@ public class NSSMServiceManager extends JFrame {
         executeCommand(command, "安装服务");
 
         boolean enableLogging = enableLoggingCheckbox.isSelected();
+
+        //是否开启日志
         if (enableLogging) {
             String logPath;
             if (customLogPathField.getText() != null && !customLogPathField.getText().trim().isEmpty()) {
@@ -738,15 +615,6 @@ public class NSSMServiceManager extends JFrame {
             String command4 = String.format("\"%s\" set \"%s\" AppRotateFiles 1",
                     nssmPath, serviceName);
             executeCommand(command4, "启用日志轮转");
-        } else {
-            // 禁用日志输出
-//            String command2 = String.format("\"%s\" set \"%s\" AppStdout \"\"",
-//                    nssmPath, serviceName);
-//            executeCommand(command2, "禁用服务日志输出");
-//
-//            String command3 = String.format("\"%s\" set \"%s\" AppStderr \"\"",
-//                    nssmPath, serviceName);
-//            executeCommand(command3, "禁用服务错误日志输出");
         }
         // 安装后立即检查服务状态
         diagnoseServiceError(serviceName);

@@ -2,6 +2,9 @@ package cc.eguid.tools;
 
 import javax.swing.*;
 
+/**
+ * 启动入口
+ */
 public class App {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
