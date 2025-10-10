@@ -59,7 +59,7 @@ public class NSSMServiceManager extends JFrame {
         setLocationRelativeTo(null);
 
         setWindowIcon();//设置图标
-
+        setVisible(true);
     }
 
     @Override
