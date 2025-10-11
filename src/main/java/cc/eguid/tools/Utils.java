@@ -7,6 +7,7 @@ import java.util.List;
 
 /**
  * 工具方法抽取
+ * @author eguid
  */
 public class Utils {
 

@@ -15,9 +15,13 @@ import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
+/**
+ * nssm服务管理器
+ * @author eguid
+ */
 public class NSSMServiceManager extends JFrame {
     // 配置文件
-    private static final String CONFIG_FILE = "nssm_config.properties";
+    private static final String CONFIG_FILE = "JNSM_config.properties";
 
     // NSSM 相关配置
     private static final String NSSM_ZIP_RESOURCE = "/nssm.zip";
@@ -25,7 +29,7 @@ public class NSSMServiceManager extends JFrame {
     private String currentDir;
 
     //logo配置
-    private static final String LOGO_RESOURCE = "/1.png";
+    private static final String LOGO_RESOURCE = "/logo.png";
 
     // UI 组件
     private JTextField nssmPathField;
@@ -41,6 +45,7 @@ public class NSSMServiceManager extends JFrame {
     //日志控件
     private JCheckBox enableLoggingCheckbox;
     private JTextField customLogPathField;
+    private JButton browseLogPathBtn;
 
 
     // 线程池用于延迟检查
@@ -54,8 +59,8 @@ public class NSSMServiceManager extends JFrame {
         loadConfig();
         setTitle("Java服务管理工具（NSSM ）");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(800, 610);
-        setMinimumSize(new Dimension(800,600));
+        setSize(800, 650);
+        setMinimumSize(new Dimension(800,640));
         setLocationRelativeTo(null);
 
         setWindowIcon();//设置图标
@@ -127,26 +132,21 @@ public class NSSMServiceManager extends JFrame {
     }
 
     private JPanel createConfigPanel() {
-        JPanel panel = new JPanel(new GridLayout(6, 3, 5, 5));
+        JPanel panel = new JPanel(new GridLayout(7, 3, 5, 5));
         panel.setBorder(BorderFactory.createTitledBorder("服务配置"));
 
         // NSSM 路径配置
-        panel.add(new JLabel("NSSM 路径:"));
+        panel.add(new JLabel("NSSM 路径（默认内置）:"));
         nssmPathField = new JTextField();
         panel.add(nssmPathField);
 
-        JPanel nssmButtonPanel = new JPanel(new FlowLayout());
         browseNssmBtn = new JButton("浏览...");
         browseNssmBtn.addActionListener(e -> browseNssmPath());
-        extractNssmBtn = new JButton("解压内置NSSM");
-        extractNssmBtn.addActionListener(e -> extractNssmFromResource());
 
-        nssmButtonPanel.add(browseNssmBtn);
-        nssmButtonPanel.add(extractNssmBtn);
-        panel.add(nssmButtonPanel);
+        panel.add(browseNssmBtn);
 
         // Java 路径配置
-        panel.add(new JLabel("Java 路径:"));
+        panel.add(new JLabel("Java 路径（默认当前运行环境）:"));
         javaPathField = new JTextField();
         panel.add(javaPathField);
 
@@ -189,24 +189,21 @@ public class NSSMServiceManager extends JFrame {
         panel.add(jvmArgsField);
         panel.add(new JLabel());
 
-
-        JPanel logButtonPanel = new JPanel(new FlowLayout());
         //日志
-        logButtonPanel.add(new JLabel("是否启用日志输出:"));
+        panel.add(new JLabel("是否启用日志输出:"));
         enableLoggingCheckbox = new JCheckBox("启用", true);
-        logButtonPanel.add(enableLoggingCheckbox);
-        panel.add(logButtonPanel);
+        enableLoggingCheckbox.addChangeListener(e->changeLoggingEnable());
+        panel.add(enableLoggingCheckbox);
+        panel.add(new JLabel());
 
-        JPanel customLogButtonPanel = new JPanel(new FlowLayout());
         //换行
-        customLogButtonPanel.add(new JLabel("自定义日志路径:"));
-        JButton browseLogPathBtn = new JButton("浏览...");
-        browseLogPathBtn.addActionListener(e -> browseLogPath());
-        customLogButtonPanel.add(browseLogPathBtn);
-        panel.add(customLogButtonPanel);
+        panel.add(new JLabel("自定义日志路径:"));
 
         customLogPathField = new JTextField();
         panel.add(customLogPathField);
+        browseLogPathBtn = new JButton("浏览...");
+        browseLogPathBtn.addActionListener(e -> browseLogPath());
+        panel.add(browseLogPathBtn);
 
         return panel;
     }
@@ -219,6 +216,16 @@ public class NSSMServiceManager extends JFrame {
         if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
             customLogPathField.setText(chooser.getSelectedFile().getAbsolutePath());
             saveConfig();
+        }
+    }
+
+    private void changeLoggingEnable(){
+        if(enableLoggingCheckbox.isSelected()){
+            customLogPathField.setEnabled(true);
+            browseLogPathBtn.setEnabled(true);
+        }else{
+            customLogPathField.setEnabled(false);
+            browseLogPathBtn.setEnabled(false);
         }
     }
 
@@ -254,7 +261,7 @@ public class NSSMServiceManager extends JFrame {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setBorder(BorderFactory.createTitledBorder("操作日志"));
 
-        logArea = new JTextArea(10, 60);
+        logArea = new JTextArea(6, 60);
         logArea.setEditable(false);
         JScrollPane scrollPane = new JScrollPane(logArea);
 

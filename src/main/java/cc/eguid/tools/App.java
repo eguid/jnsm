@@ -8,6 +8,7 @@ import javax.swing.*;
 
 /**
  * 启动入口
+ * @author eguid
  */
 public class App {
     public static void main(String[] args) {
