@@ -6,7 +6,7 @@
 
     <groupId>cc.eguid.tools</groupId>
     <artifactId>JavaServiceManager</artifactId>
-    <version>1.2.0</version>
+    <version>1.2.1</version>
     <packaging>jar</packaging>
     <description>NSSM Java Service Manager</description>
     <developers>
@@ -22,8 +22,8 @@
     </organization>
 
     <properties>
-        <maven.compiler.source>1.8</maven.compiler.source>
-        <maven.compiler.target>1.8</maven.compiler.target>
+        <maven.compiler.source>8</maven.compiler.source>
+        <maven.compiler.target>8</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
@@ -95,7 +95,7 @@
                         <descriptorRef>jar-with-dependencies</descriptorRef>
                     </descriptorRefs>
                     <appendAssemblyId>false</appendAssemblyId>
-                    <finalName>nssm-service-manager</finalName>
+                    <finalName>${project.build.finalName}-fat</finalName>
                 </configuration>
                 <executions>
                     <execution>
@@ -111,7 +111,7 @@
             <plugin>
                 <groupId>com.akathist.maven.plugins.launch4j</groupId>
                 <artifactId>launch4j-maven-plugin</artifactId>
-                <version>2.1.2</version>
+                <version>2.5.3</version>
                 <executions>
                     <execution>
                         <id>l4j-clui</id>
@@ -121,34 +121,26 @@
                         </goals>
                         <configuration>
                             <headerType>gui</headerType>
-                            <jar>target/${project.build.finalName}.jar</jar>
+                            <jar>target/${project.build.finalName}-fat.jar</jar>
                             <outfile>target/${project.build.finalName}.exe</outfile>
-<!--                            <dontWrapJar>false</dontWrapJar>-->
                             <errTitle>${project.name}</errTitle>
                             <classPath>
                                 <mainClass>cc.eguid.tools.App</mainClass>
                             </classPath>
 
                             <icon>src/main/resources/favicon.ico</icon>
-                            <!-- 开屏画面配置 -->
-<!--                            <splash>-->
-<!--                                <file>src/main/resources/splash.jpg</file>-->
-<!--                                <waitForWindow>false</waitForWindow>-->
-<!--                                <timeout>60</timeout>-->
-<!--                                <timeoutErr>false</timeoutErr>-->
-<!--                            </splash>-->
                             <jre>
                                 <minVersion>1.8.0</minVersion>
+                                <initialHeapSize>128</initialHeapSize>
                                 <path>%JAVA_HOME%;%PATH%</path>
-                                <initialHeapSize>512</initialHeapSize>
                                 <maxHeapSize>1024</maxHeapSize>
                             </jre>
                             <versionInfo>
-                                <fileVersion>1.0.0.0</fileVersion>
+                                <fileVersion>1.2.0.0</fileVersion>
                                 <txtFileVersion>${project.version}</txtFileVersion>
                                 <fileDescription>${project.description}</fileDescription>
                                 <copyright>${project.organization.name}</copyright>
-                                <productVersion>1.0.0.0</productVersion>
+                                <productVersion>1.2.0.0</productVersion>
                                 <txtProductVersion>${project.version}</txtProductVersion>
                                 <productName>${project.name}</productName>
                                 <companyName>${project.organization.name}</companyName>
