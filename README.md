@@ -1,15 +1,17 @@
 # JavaNssmServiceManager
 
 ## 介绍
-Java开发的简单Windows服务安装管理工具，支持批量管理已安装服务。
+Java开发的简单Windows服务安装管理工具，支持`JAR`包和`EXE`安装为Windows服务，并支持批量管理已安装服务。
 
-本程序使用NSSM命令行方式安装windows服务。
+本程序使用NSSM命令行方式安装Windows服务。
 
 ## 特点
-1. 本项目基于Java的swing界面，使用仿idea样式，界面美观
+1. 本项目基于Java的swing界面，简单可靠，并使用了idea样式，界面美观大方
 2. 内置了NSSM，无需额外安装
 3. 无需手动编写配置文件，可视化安装、运行、停止和卸载Windows服务，方便管理
 4. 支持批量管理服务
+5. 支持Jar包和EXE可执行文件
+6. 操作简单。程序启动自动搜索并带入JVM路径和NSSM路径，用户只需选择需要安装的`Jar`包或`exe`即可完成安装
 
 
 ## 安装教程
