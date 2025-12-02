@@ -53,7 +53,7 @@ public class NSSMServiceManager extends JFrame {
 
     // 线程池用于延迟检查
     private ScheduledExecutorService scheduler;
-    
+
     // 自动刷新定时器
     private Timer autoRefreshTimer;
 
@@ -128,15 +128,15 @@ public class NSSMServiceManager extends JFrame {
 
         // 创建标签页
         tabbedPane = new JTabbedPane();
-        
+
         // 新建服务标签页
         newServicePanel = createNewServicePanel();
         tabbedPane.addTab("新建服务", newServicePanel);
-        
+
         // 已安装服务列表标签页
         installedServicesPanel = createInstalledServicesPanel();
         tabbedPane.addTab("已安装服务列表", installedServicesPanel);
-        
+
         add(tabbedPane, BorderLayout.CENTER);
 
         // 日志面板
@@ -144,7 +144,7 @@ public class NSSMServiceManager extends JFrame {
         add(logPanel, BorderLayout.SOUTH);
 
         SwingUtilities.invokeLater(this::initializeAutoDetection);
-        
+
         // 启动自动刷新
         startAutoRefresh();
     }
@@ -160,7 +160,7 @@ public class NSSMServiceManager extends JFrame {
         // 然后自动检测 Java 路径
         autoDetectJavaPath();
     }
-    
+
     /**
      * 启动自动刷新功能
      */
@@ -180,23 +180,23 @@ public class NSSMServiceManager extends JFrame {
 
     private JPanel createNewServicePanel() {
         JPanel panel = new JPanel(new BorderLayout());
-        
+
         // 配置面板
         JPanel configPanel = createConfigPanel();
         panel.add(configPanel, BorderLayout.NORTH);
-        
+
         // 按钮面板
         JPanel buttonPanel = createButtonPanel();
         panel.add(buttonPanel, BorderLayout.CENTER);
-        
+
         return panel;
     }
 
     private JPanel createInstalledServicesPanel() {
         JPanel panel = new JPanel(new BorderLayout());
-        
+
         // 服务列表表格
-        String[] columnNames = {"服务名称", "状态", "Java路径", "JAR路径", "JVM参数", "NSSM路径", "安装时间"};
+        String[] columnNames = {"服务名称", "状态", "Java路径", "JAR包/EXE路径", "JVM参数", "NSSM路径", "安装时间"};
         servicesTableModel = new DefaultTableModel(columnNames, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -206,51 +206,51 @@ public class NSSMServiceManager extends JFrame {
         servicesTable = new JTable(servicesTableModel);
         servicesTable.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
         servicesTable.setRowHeight(25);
-        
+
         JScrollPane scrollPane = new JScrollPane(servicesTable);
         scrollPane.setPreferredSize(new Dimension(800, 400));
         panel.add(scrollPane, BorderLayout.CENTER);
-        
+
         // 操作按钮面板
         JPanel operationPanel = createServiceOperationPanel();
         panel.add(operationPanel, BorderLayout.SOUTH);
-        
+
         return panel;
     }
 
     private JPanel createServiceOperationPanel() {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setBorder(BorderFactory.createTitledBorder("服务操作"));
-        
+
         // 左侧操作按钮
         JPanel leftPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
         refreshServicesBtn = new JButton("手动刷新");
         refreshServicesBtn.addActionListener(e -> refreshServicesList());
-        
+
         startSelectedBtn = new JButton("启动选中");
         startSelectedBtn.addActionListener(e -> startSelectedServices());
-        
+
         stopSelectedBtn = new JButton("停止选中");
         stopSelectedBtn.addActionListener(e -> stopSelectedServices());
-        
+
         uninstallSelectedBtn = new JButton("卸载选中");
         uninstallSelectedBtn.addActionListener(e -> uninstallSelectedServices());
-        
+
         leftPanel.add(refreshServicesBtn);
         leftPanel.add(startSelectedBtn);
         leftPanel.add(stopSelectedBtn);
         leftPanel.add(uninstallSelectedBtn);
-        
+
         // 右侧状态指示器
         JPanel rightPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JLabel autoRefreshLabel = new JLabel("🔄 自动刷新: 每5秒");
         autoRefreshLabel.setFont(new Font("微软雅黑", Font.PLAIN, 12));
         autoRefreshLabel.setForeground(new Color(0, 120, 215));
         rightPanel.add(autoRefreshLabel);
-        
+
         panel.add(leftPanel, BorderLayout.WEST);
         panel.add(rightPanel, BorderLayout.EAST);
-        
+
         return panel;
     }
 
@@ -299,7 +299,7 @@ public class NSSMServiceManager extends JFrame {
         panel.add(serviceCheckPanel);
 
         // JAR 包路径
-        panel.add(new JLabel("JAR 包路径:"));
+        panel.add(new JLabel("JAR 包路径（支持exe）:"));
         jarPathField = new JTextField();
         panel.add(jarPathField);
         browseJarBtn = new JButton("浏览...");
@@ -307,8 +307,8 @@ public class NSSMServiceManager extends JFrame {
         panel.add(browseJarBtn);
 
         // JVM 参数
-        panel.add(new JLabel("JVM 参数:"));
-        jvmArgsField = new JTextField("-Xmx512m");
+        panel.add(new JLabel("参数（Jar包时为JVM参数）:"));
+        jvmArgsField = new JTextField("-Xmx256m");
         panel.add(jvmArgsField);
         panel.add(new JLabel());
 
@@ -355,7 +355,7 @@ public class NSSMServiceManager extends JFrame {
     private JPanel createButtonPanel() {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setBorder(BorderFactory.createTitledBorder("服务安装"));
-        
+
         // 创建安装按钮，使其更大更突出
         installBtn = new JButton("安装服务");
         installBtn.setFont(new Font("微软雅黑", Font.BOLD, 16));
@@ -365,17 +365,17 @@ public class NSSMServiceManager extends JFrame {
         installBtn.setFocusPainted(false);
         installBtn.setBorderPainted(false);
         installBtn.addActionListener(e -> installService());
-        
+
         // 添加提示文本
         JLabel tipLabel = new JLabel("点击安装服务后，将自动跳转到已安装服务列表进行管理");
         tipLabel.setFont(new Font("微软雅黑", Font.PLAIN, 12));
         tipLabel.setForeground(Color.GRAY);
         tipLabel.setHorizontalAlignment(SwingConstants.CENTER);
-        
+
         // 使用BorderLayout布局，按钮居中，提示文本在下方
         JPanel buttonContainer = new JPanel(new FlowLayout(FlowLayout.CENTER));
         buttonContainer.add(installBtn);
-        
+
         panel.add(buttonContainer, BorderLayout.CENTER);
         panel.add(tipLabel, BorderLayout.SOUTH);
 
@@ -585,7 +585,7 @@ public class NSSMServiceManager extends JFrame {
     //浏览jar路径
     private void browseJarPath() {
         JFileChooser chooser = new JFileChooser();
-        chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("JAR Files", "jar"));
+        chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("JAR/EXE Files", "jar","exe"));
         if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
             jarPathField.setText(chooser.getSelectedFile().getAbsolutePath());
             saveConfig();
@@ -688,7 +688,7 @@ public class NSSMServiceManager extends JFrame {
         String javaPath = javaPathField.getText();
         String jarPath = jarPathField.getText();
         String jvmArgs = jvmArgsField.getText();
-        
+
         // 为服务创建独立的NSSM副本
         String serviceNssmPath = createServiceNssmCopy(serviceName);
         if (serviceNssmPath == null) {
@@ -706,10 +706,10 @@ public class NSSMServiceManager extends JFrame {
                 // 先卸载现有服务
                 ServiceConfig existingConfig = findServiceConfig(serviceName);
                 String existingServiceNssmPath = (existingConfig != null) ? existingConfig.getNssmPath() : nssmPathField.getText();
-                
+
                 String command = String.format("\"%s\" remove \"%s\" confirm", existingServiceNssmPath, serviceName);
                 executeCommand(command, "卸载现有服务");
-                
+
                 // 清理NSSM副本
                 if (existingConfig != null) {
                     cleanupServiceNssm(serviceName);
@@ -725,11 +725,19 @@ public class NSSMServiceManager extends JFrame {
         logArea.append(">>> 详细路径检查:\n");
         logArea.append("NSSM路径: " + serviceNssmPath + " [存在: " + new File(serviceNssmPath).exists() + "]\n");
         logArea.append("Java路径: " + javaPath + " [存在: " + new File(javaPath).exists() + "]\n");
-        logArea.append("JAR路径: " + jarPath + " [存在: " + new File(jarPath).exists() + "]\n");
+        logArea.append("JAR/EXE路径: " + jarPath + " [存在: " + new File(jarPath).exists() + "]\n");
 
-        // 构建安装命令 - 使用服务专用的NSSM路径
-        String command = String.format("\"%s\" install \"%s\" \"%s\" %s -jar \"%s\"",
-                serviceNssmPath, serviceName, javaPath, jvmArgs, jarPath);
+        String command = null;
+            // 构建exe可执行文件安装路径
+        if(jarPath.toUpperCase().lastIndexOf("EXE")>-1){
+            command = String.format("\"%s\" install \"%s\" %s \"%s\"",
+                    serviceNssmPath, serviceName, jvmArgs, jarPath);
+        }else{
+            //构建默认Jar包安装路径
+            command = String.format("\"%s\" install \"%s\" \"%s\" %s -jar \"%s\"",
+                    serviceNssmPath, serviceName, javaPath, jvmArgs, jarPath);
+        }
+
 
         executeCommand(command, "安装服务");
 
@@ -767,7 +775,7 @@ public class NSSMServiceManager extends JFrame {
         }
         // 安装后立即检查服务状态
         diagnoseServiceError(serviceName);
-        
+
         // 安装成功后添加到服务配置列表
         ServiceConfig newService = new ServiceConfig();
         newService.setServiceName(serviceName);
@@ -778,10 +786,10 @@ public class NSSMServiceManager extends JFrame {
         newService.setLoggingEnabled(enableLoggingCheckbox.isSelected());
         newService.setLogPath(customLogPathField.getText());
         newService.setStatus("STOPPED"); // 新安装的服务默认停止状态
-        
+
         serviceConfigs.add(newService);
         saveServiceConfigs();
-        
+
         // 切换到已安装服务列表标签页
         tabbedPane.setSelectedIndex(1);
         refreshServicesList();
@@ -841,7 +849,7 @@ public class NSSMServiceManager extends JFrame {
 
             // 保存服务配置数量
             props.setProperty("services.count", String.valueOf(serviceConfigs.size()));
-            
+
             // 保存每个服务的配置
             for (int i = 0; i < serviceConfigs.size(); i++) {
                 ServiceConfig config = serviceConfigs.get(i);
@@ -883,7 +891,7 @@ public class NSSMServiceManager extends JFrame {
                 enableLoggingCheckbox.setSelected(Boolean.parseBoolean(props.getProperty("logging.enabled", "true")));
                 customLogPathField.setText(props.getProperty("log.path", ""));
                 logArea.append("✓ 配置已从 " + CONFIG_FILE + " 加载\n");
-                
+
                 // 加载服务配置
                 loadServiceConfigs();
             } catch (IOException ex) {
@@ -983,7 +991,7 @@ public class NSSMServiceManager extends JFrame {
     }
 
     // ========== NSSM管理相关方法 ==========
-    
+
     /**
      * 为指定服务创建独立的NSSM副本
      */
@@ -994,53 +1002,53 @@ public class NSSMServiceManager extends JFrame {
             if (!serviceDir.exists()) {
                 serviceDir.mkdirs();
             }
-            
+
             // 目标NSSM路径
             File targetNssm = new File(serviceDir, "nssm.exe");
-            
+
             // 如果目标文件已存在，直接返回路径
             if (targetNssm.exists()) {
                 logArea.append("✓ 服务 " + serviceName + " 的NSSM副本已存在: " + targetNssm.getAbsolutePath() + "\n");
                 return targetNssm.getAbsolutePath();
             }
-            
+
             // 获取源NSSM路径
             String sourceNssmPath = nssmPathField.getText();
             if (sourceNssmPath == null || sourceNssmPath.trim().isEmpty()) {
                 logArea.append("✗ 未找到源NSSM路径，请先配置NSSM\n");
                 return null;
             }
-            
+
             File sourceNssm = new File(sourceNssmPath);
             if (!sourceNssm.exists()) {
                 logArea.append("✗ 源NSSM文件不存在: " + sourceNssmPath + "\n");
                 return null;
             }
-            
+
             // 复制NSSM文件
             logArea.append(">>> 为服务 " + serviceName + " 创建NSSM副本...\n");
             logArea.append("源文件: " + sourceNssm.getAbsolutePath() + "\n");
             logArea.append("目标文件: " + targetNssm.getAbsolutePath() + "\n");
-            
+
             try (FileInputStream fis = new FileInputStream(sourceNssm);
                  FileOutputStream fos = new FileOutputStream(targetNssm)) {
-                
+
                 byte[] buffer = new byte[8192];
                 int bytesRead;
                 while ((bytesRead = fis.read(buffer)) != -1) {
                     fos.write(buffer, 0, bytesRead);
                 }
             }
-            
+
             logArea.append("✓ NSSM副本创建成功: " + targetNssm.getAbsolutePath() + "\n");
             return targetNssm.getAbsolutePath();
-            
+
         } catch (IOException ex) {
             logArea.append("✗ 创建NSSM副本失败: " + ex.getMessage() + "\n");
             return null;
         }
     }
-    
+
     /**
      * 清理服务专用的NSSM副本
      */
@@ -1056,7 +1064,7 @@ public class NSSMServiceManager extends JFrame {
                         logArea.append("⚠ 无法删除服务 " + serviceName + " 的NSSM副本，可能正在使用中\n");
                     }
                 }
-                
+
                 // 如果目录为空，删除目录
                 if (serviceDir.list() == null || serviceDir.list().length == 0) {
                     serviceDir.delete();
@@ -1068,21 +1076,21 @@ public class NSSMServiceManager extends JFrame {
     }
 
     // ========== 多服务管理相关方法 ==========
-    
+
     /**
      * 刷新服务列表
      */
     private void refreshServicesList() {
         logArea.append(">>> 刷新服务列表...\n");
-        
+
         // 清空表格
         servicesTableModel.setRowCount(0);
-        
+
         // 更新每个服务的状态
         for (ServiceConfig config : serviceConfigs) {
             String status = getServiceStatus(config.getServiceName());
             config.setStatus(status);
-            
+
             // 添加到表格
             Object[] row = {
                 config.getServiceName(),
@@ -1095,10 +1103,10 @@ public class NSSMServiceManager extends JFrame {
             };
             servicesTableModel.addRow(row);
         }
-        
+
         logArea.append("✓ 服务列表已刷新，共 " + serviceConfigs.size() + " 个服务\n");
     }
-    
+
     /**
      * 获取服务状态
      */
@@ -1107,7 +1115,7 @@ public class NSSMServiceManager extends JFrame {
             Process process = Runtime.getRuntime().exec("sc query \"" + serviceName + "\"");
             BufferedReader reader = new BufferedReader(
                     new InputStreamReader(process.getInputStream(), "GBK"));
-            
+
             String line;
             while ((line = reader.readLine()) != null) {
                 if (line.contains("STATE")) {
@@ -1128,7 +1136,7 @@ public class NSSMServiceManager extends JFrame {
         }
         return "未安装";
     }
-    
+
     /**
      * 启动选中的服务
      */
@@ -1138,7 +1146,7 @@ public class NSSMServiceManager extends JFrame {
             showError("请选择要启动的服务");
             return;
         }
-        
+
         for (int row : selectedRows) {
             String serviceName = (String) servicesTableModel.getValueAt(row, 0);
             ServiceConfig config = findServiceConfig(serviceName);
@@ -1147,13 +1155,13 @@ public class NSSMServiceManager extends JFrame {
                 executeCommand(command, "启动服务: " + serviceName);
             }
         }
-        
+
         // 延迟刷新状态
         scheduler.schedule(() -> {
             SwingUtilities.invokeLater(this::refreshServicesList);
         }, 2, TimeUnit.SECONDS);
     }
-    
+
     /**
      * 停止选中的服务
      */
@@ -1163,7 +1171,7 @@ public class NSSMServiceManager extends JFrame {
             showError("请选择要停止的服务");
             return;
         }
-        
+
         for (int row : selectedRows) {
             String serviceName = (String) servicesTableModel.getValueAt(row, 0);
             ServiceConfig config = findServiceConfig(serviceName);
@@ -1172,13 +1180,13 @@ public class NSSMServiceManager extends JFrame {
                 executeCommand(command, "停止服务: " + serviceName);
             }
         }
-        
+
         // 延迟刷新状态
         scheduler.schedule(() -> {
             SwingUtilities.invokeLater(this::refreshServicesList);
         }, 2, TimeUnit.SECONDS);
     }
-    
+
     /**
      * 卸载选中的服务
      */
@@ -1188,35 +1196,35 @@ public class NSSMServiceManager extends JFrame {
             showError("请选择要卸载的服务");
             return;
         }
-        
+
         int result = JOptionPane.showConfirmDialog(this,
                 "确定要卸载选中的 " + selectedRows.length + " 个服务吗？此操作不可恢复！",
                 "确认卸载", JOptionPane.YES_NO_OPTION);
-        
+
         if (result != JOptionPane.YES_OPTION) {
             return;
         }
-        
+
         for (int row : selectedRows) {
             String serviceName = (String) servicesTableModel.getValueAt(row, 0);
             ServiceConfig config = findServiceConfig(serviceName);
             if (config != null) {
                 String command = String.format("\"%s\" remove \"%s\" confirm", config.getNssmPath(), serviceName);
                 executeCommand(command, "卸载服务: " + serviceName);
-                
+
                 // 清理NSSM副本
                 cleanupServiceNssm(serviceName);
-                
+
                 // 从配置列表中移除
                 serviceConfigs.remove(config);
             }
         }
-        
+
         // 保存配置并刷新列表
         saveServiceConfigs();
         refreshServicesList();
     }
-    
+
     /**
      * 根据服务名查找配置
      */
@@ -1228,22 +1236,22 @@ public class NSSMServiceManager extends JFrame {
         }
         return null;
     }
-    
+
     /**
      * 保存服务配置到文件
      */
     private void saveServiceConfigs() {
         try {
             Properties props = new Properties();
-            
+
             // 保存基本配置
             props.setProperty("nssm.path", nssmPathField.getText());
             props.setProperty("logging.enabled", String.valueOf(enableLoggingCheckbox.isSelected()));
             props.setProperty("log.path", customLogPathField.getText());
-            
+
             // 保存服务配置数量
             props.setProperty("services.count", String.valueOf(serviceConfigs.size()));
-            
+
             // 保存每个服务的配置
             for (int i = 0; i < serviceConfigs.size(); i++) {
                 ServiceConfig config = serviceConfigs.get(i);
@@ -1257,16 +1265,16 @@ public class NSSMServiceManager extends JFrame {
                 props.setProperty(prefix + "logPath", config.getLogPath());
                 props.setProperty(prefix + "installTime", String.valueOf(config.getInstallTime()));
             }
-            
+
             props.store(Files.newOutputStream(Paths.get(CONFIG_FILE)),
                     "NSSM Service Manager Configuration");
-            
+
             logArea.append("✓ 服务配置已保存\n");
         } catch (IOException ex) {
             logArea.append("✗ 保存服务配置失败: " + ex.getMessage() + "\n");
         }
     }
-    
+
     /**
      * 从文件加载服务配置
      */
@@ -1276,10 +1284,10 @@ public class NSSMServiceManager extends JFrame {
             try {
                 Properties props = new Properties();
                 props.load(Files.newInputStream(Paths.get(CONFIG_FILE)));
-                
+
                 // 加载服务配置数量
                 int serviceCount = Integer.parseInt(props.getProperty("services.count", "0"));
-                
+
                 serviceConfigs.clear();
                 for (int i = 0; i < serviceCount; i++) {
                     String prefix = "service." + i + ".";
@@ -1292,10 +1300,10 @@ public class NSSMServiceManager extends JFrame {
                     config.setLoggingEnabled(Boolean.parseBoolean(props.getProperty(prefix + "loggingEnabled", "true")));
                     config.setLogPath(props.getProperty(prefix + "logPath", ""));
                     config.setInstallTime(Long.parseLong(props.getProperty(prefix + "installTime", "0")));
-                    
+
                     serviceConfigs.add(config);
                 }
-                
+
                 logArea.append("✓ 已加载 " + serviceCount + " 个服务配置\n");
             } catch (IOException ex) {
                 logArea.append("✗ 加载服务配置失败: " + ex.getMessage() + "\n");

@@ -6,9 +6,9 @@
 
     <groupId>cc.eguid.tools</groupId>
     <artifactId>JavaServiceManager</artifactId>
-    <version>1.2.1</version>
+    <version>1.2.2</version>
     <packaging>jar</packaging>
-    <description>NSSM Java Service Manager</description>
+    <description>Java NSSM Service Manager</description>
     <developers>
         <developer>
             <id>1</id>
